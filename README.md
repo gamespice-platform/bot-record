@@ -6,10 +6,28 @@ This is a GameSpice addon (MIT, built with Claude Code), tested headless with `r
 
 Nothing identifying is kept. Recording is on by default and is switched off with `bot_record 0`.
 
-## Install
+## Install / Getting started
 
 1. Copy `addons/gs_bot_record/` and `addons/gs_core/` into your project.
 2. Enable the plugin in *Project > Project Settings > Plugins*.
+
+```bash
+git clone https://github.com/gamespice-platform/bot-record
+cp -r bot-record/addons/gs_bot_record your-project/addons/   # then enable the plugin
+```
+
+## What it does
+
+| Class | What it does |
+| --- | --- |
+| `GSBotDemoConfig` | The recorder's settings: exported defaults < JSON file < environment < command line, and the bot_record* cvars. |
+| `GSBotDemoEpisode` | One recorded stretch: what it is about, where a replay starts and the kept samples. |
+| `GSBotDemoRecorder` | Records what players do on the server as episodes in a schema the host declares, for bots to learn from. |
+| `GSBotDemoSchema` | What one kind of episode records: a name, a version and two ordered field lists, each field a name, a size and a scale. |
+| `GSBotDemoStore` | Where recorded episodes go. Every method returns a [GSResult] and may be a coroutine, so always await. |
+| `GSBotDemoStoreJson` | Episodes in JSON files, one per map version and kind: [code]<path>/<map_id>@<version>/<kind>.json[/code]. |
+| `GSBotDemoStoreMemory` | Episodes held in memory, for suites and for hosts that only want a tally. |
+| `GSBotDemoStoreSql` | Episodes in a database through a GameSpice SQL driver, held untyped so GameSpice Bot Record does not need GameSpice SQL. |
 
 ## Use
 
@@ -55,6 +73,10 @@ Thirteen of the fourteen games vendor it. Wipeout does not.
 - [Look At Me](https://zeesgames.com/look-at-me)
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/demonstration-recorder.md`](docs/demonstration-recorder.md): Demonstration recorder.
 
 ## Status
 
