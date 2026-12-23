@@ -13,6 +13,12 @@ const QUEUE_MAX_BYTES := 4 * 1024 * 1024
 ## Episodes per store call.
 const CHUNK := 8
 
+const NATIVE := &"GSSimDemoTake"
+const NATIVE_HOOKS: PackedStringArray = ["sample", "_emit"]
+
+## Off, new episodes are folded in script even when the native library has [code]GSSimDemoTake[/code].
+static var native_enabled: bool = true
+
 ## The host's tick rate, which sets the stride and the top rate.
 var tick_rate: float = 64.0
 
@@ -67,6 +73,8 @@ class Active:
 	var sums: PackedFloat32Array = PackedFloat32Array()
 	var modes: Array = []
 	var frames: PackedFloat32Array = PackedFloat32Array()
+	## The native episode; the fields from gap on stay unused while it is set.
+	var take: RefCounted = null
 
 
 func _init(p_config: GSBotDemoConfig = null, p_store: GSBotDemoStore = null) -> void:
@@ -161,6 +169,7 @@ func begin(subject: Variant, kind: String, key: String = "", start: Dictionary =
 	if a.schema.has_discrete():
 		for _i in a.schema.action_size():
 			a.modes.append({})
+	a.take = _native_take(a)
 	_ordinal += 1
 	_active[subject] = a
 	return GSResult.success(null)
@@ -171,6 +180,11 @@ func sample(subject: Variant, observation: PackedFloat32Array, action: PackedFlo
 	var a: Active = _active.get(subject)
 	if a == null:
 		return false
+	if a.take != null:
+		var kept: int = a.take.offer(observation, action, tick)
+		if kept < 0:
+			bad_samples += 1
+		return kept == 1
 	if observation.size() != a.schema.observation_size() or action.size() != a.sums.size():
 		bad_samples += 1
 		return false
@@ -199,7 +213,9 @@ func end(subject: Variant, outcome: String, key: String = "") -> GSResult:
 	if a == null:
 		return GSResult.fail(GSError.CODE_STATE, "That subject has no episode open.")
 	_active.erase(subject)
-	if a.gap > 0:
+	if a.take != null:
+		a.frames = a.take.finish()
+	elif a.gap > 0:
 		_emit(a)
 	var final_key := key if key != "" else a.key
 	if a.frames.is_empty() or not a.schema.keeps(outcome):
@@ -299,6 +315,17 @@ func describe_lines() -> PackedStringArray:
 func _is_full(kind: String, key: String) -> bool:
 	var kept := int((_kept.get(kind, {}) as Dictionary).get(key, 0))
 	return kept + int((_counts.get(kind, {}) as Dictionary).get(key, 0)) >= config.cap
+
+
+## Null keeps the episode in script: no library, or a subclass with its own sampling.
+func _native_take(a: Active) -> RefCounted:
+	if not native_enabled or not ClassDB.class_exists(NATIVE):
+		return null
+	if GSNativeHooks.overridden(self, GSBotDemoRecorder, NATIVE_HOOKS, "demo recorder"):
+		return null
+	var take: RefCounted = ClassDB.instantiate(NATIVE)
+	take.open(_masks[a.schema.kind], a.schema.observation_size(), a.stride)
+	return take
 
 
 func _emit(a: Active) -> void:
