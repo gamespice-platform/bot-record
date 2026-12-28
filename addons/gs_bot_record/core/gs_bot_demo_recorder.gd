@@ -141,7 +141,7 @@ func begin(subject: Variant, kind: String, key: String = "", start: Dictionary =
 	if store == null:
 		return GSResult.fail(GSError.CODE_STATE, "No store to record into.")
 	if not ClassDB.class_exists(NATIVE):
-		return GSResult.fail(GSError.CODE_UNSUPPORTED, "Recording needs GameSpice Sim's %s." % NATIVE)
+		return GSResult.fail(GSError.CODE_UNSUPPORTED, "Recording needs GameSpice Sim's GSSimDemoTake.")
 	if not _schemas.has(kind):
 		return GSResult.fail(GSError.CODE_INVALID, "Kind '%s' has no registered schema." % kind)
 	if not config.records_kind(kind):
