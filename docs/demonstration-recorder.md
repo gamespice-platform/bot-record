@@ -50,7 +50,7 @@ A small server with few players should keep every tick of the few rides it sees;
 
 ### Batched writes off the tick
 
-`sample` appends to a per-subject `PackedFloat32Array` and does nothing else. With gs-sim's `GSSimDemoTake` loaded the sums, modes and frames of an episode are kept there; a recorder subclass that overrides `sample` or `_emit`, or `GSBotDemoRecorder.native_enabled = false`, keeps them in script. `end` moves the finished episode to a queue. Every `bot_record_flush` seconds the queue goes to the store as one batch: a thread from `GSPlatform.has_threads()` (`WorkerThreadPool`), or without threads a coroutine that writes one episode a frame. A queue that outgrows 4 MiB drops its oldest episode and counts a `dropped`, so a store that is down never grows the server. Every write under `user://` ends with `GSWeb.sync_filesystem()`.
+`sample` hands the tick to gs-sim's `GSSimDemoTake`, which keeps the episode's sums, modes and frames, and does nothing else. `begin` fails with `unsupported` when gs-sim is not loaded. `end` moves the finished episode to a queue. Every `bot_record_flush` seconds the queue goes to the store as one batch: a thread from `GSPlatform.has_threads()` (`WorkerThreadPool`), or without threads a coroutine that writes one episode a frame. A queue that outgrows 4 MiB drops its oldest episode and counts a `dropped`, so a store that is down never grows the server. Every write under `user://` ends with `GSWeb.sync_filesystem()`.
 
 ### An episode
 
