@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 This addon was extracted from GameSpice Bot. Everything named `GSBotRide*`, `GSBotDemoHeatmap`, `GSBotAimStats`, `GSBotMlp` and the `tools/` below stays in GameSpice Bot, which uses the recorder's stores and episodes duck-typed.
 
 # Demonstration recorder
