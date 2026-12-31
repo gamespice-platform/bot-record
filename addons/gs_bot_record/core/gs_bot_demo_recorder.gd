@@ -43,6 +43,13 @@ var bad_samples: int = 0
 
 var _schemas: Dictionary = {}
 var _masks: Dictionary = {}
+var _active_type := Active
+var _episode_type := GSBotDemoEpisode
+var _widths: Dictionary = {}
+var _sizes: Dictionary = {}
+var _ids: Dictionary = {}
+var _player_game: WeakRef
+var _include_stock := Callable()
 var _active: Dictionary = {}
 var _counts: Dictionary = {}
 var _kept: Dictionary = {}
@@ -84,6 +91,9 @@ func register(schema: GSBotDemoSchema) -> GSResult:
 		for _i in int(row[GSBotDemoSchema.COL_SIZE]):
 			mask.append(1 if bool(row[GSBotDemoSchema.COL_DISCRETE]) else 0)
 	_masks[schema.kind] = mask
+	_widths[schema.kind] = schema.observation_size()
+	_sizes[schema.kind] = schema.frame_size()
+	_ids[schema.kind] = schema.schema_id()
 	return GSResult.success(schema)
 
 
@@ -134,78 +144,32 @@ func stride_for(hz: float) -> int:
 
 ## Starts an episode for [param subject]; fails when recording is off, the kind is unknown or filtered, or the subject refused.
 func begin(subject: Variant, kind: String, key: String = "", start: Dictionary = {}) -> GSResult:
-	if not is_server:
-		return GSResult.fail(GSError.CODE_UNSUPPORTED, "Only the server records.")
-	if not config.record:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Recording is off (bot_record 0).")
-	if store == null:
-		return GSResult.fail(GSError.CODE_STATE, "No store to record into.")
-	if not ClassDB.class_exists(NATIVE):
-		return GSResult.fail(GSError.CODE_UNSUPPORTED, "Recording needs GameSpice Sim's GSSimDemoTake.")
-	if not _schemas.has(kind):
-		return GSResult.fail(GSError.CODE_INVALID, "Kind '%s' has no registered schema." % kind)
-	if not config.records_kind(kind):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Kind '%s' is not in bot_record_kinds." % kind)
-	if include_fn.is_valid() and not bool(include_fn.call(subject)):
-		refused += 1
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That subject is not recorded.")
-	if key != "" and _is_full(kind, key):
-		capped += 1
-		return GSResult.fail(GSError.CODE_QUOTA, "Key '%s' already has %d episodes." % [key, config.cap])
-	var a := Active.new()
-	a.schema = _schemas[kind]
-	a.key = key
-	a.start = start.duplicate(true)
-	a.rate = rate_for(kind, key)
-	a.stride = stride_for(a.rate)
-	a.take = ClassDB.instantiate(NATIVE)
-	a.take.open(_masks[kind], a.schema.observation_size(), a.stride)
-	_ordinal += 1
-	_active[subject] = a
+	if not ClassDB.class_exists(&"GSSimDemoRecorder"):
+		return GSResult.fail(GSError.CODE_UNSUPPORTED, "Recording needs GameSpice Sim's GSSimDemoRecorder.")
+	match GSSimDemoRecorder.begin(self, subject, kind, key, start):
+		1: return GSResult.fail(GSError.CODE_UNSUPPORTED, "Only the server records.")
+		2: return GSResult.fail(GSError.CODE_FORBIDDEN, "Recording is off (bot_record 0).")
+		3: return GSResult.fail(GSError.CODE_STATE, "No store to record into.")
+		4: return GSResult.fail(GSError.CODE_INVALID, "Kind '%s' has no registered schema." % kind)
+		5: return GSResult.fail(GSError.CODE_FORBIDDEN, "Kind '%s' is not in bot_record_kinds." % kind)
+		6: return GSResult.fail(GSError.CODE_FORBIDDEN, "That subject is not recorded.")
+		7: return GSResult.fail(GSError.CODE_QUOTA, "Key '%s' already has %d episodes." % [key, config.cap])
 	return GSResult.success(null)
 
 
 ## Offers one tick; true when it was kept (every [method stride_for]th). The action kept is the one held over the gap.
 func sample(subject: Variant, observation: PackedFloat32Array, action: PackedFloat32Array, tick: int = -1) -> bool:
-	var a: Active = _active.get(subject)
-	if a == null:
-		return false
-	var kept: int = a.take.offer(observation, action, tick)
-	if kept < 0:
-		bad_samples += 1
-	return kept == 1
+	return GSSimDemoRecorder.sample(self, subject, observation, action, tick)
 
 
 ## Finishes the episode and queues it, unless the outcome is not one the kind keeps or its key is full.
 func end(subject: Variant, outcome: String, key: String = "") -> GSResult:
-	var a: Active = _active.get(subject)
-	if a == null:
-		return GSResult.fail(GSError.CODE_STATE, "That subject has no episode open.")
-	_active.erase(subject)
-	a.frames = a.take.finish()
-	var final_key := key if key != "" else a.key
-	if a.frames.is_empty() or not a.schema.keeps(outcome):
-		return GSResult.fail(GSError.CODE_CANCELLED, "Outcome '%s' is not kept." % outcome)
-	if _is_full(a.schema.kind, final_key):
-		capped += 1
-		return GSResult.fail(GSError.CODE_QUOTA, "Key '%s' already has %d episodes." % [final_key, config.cap])
-	var e := GSBotDemoEpisode.new()
-	e.map_id = map_id
-	e.map_version = map_version
-	e.schema_id = a.schema.schema_id()
-	e.kind = a.schema.kind
-	e.key = final_key
-	e.start = a.start
-	e.rate = tick_rate / float(a.stride)
-	e.ticks = a.frames
-	e.frame_size = a.schema.frame_size()
-	e.outcome = outcome
-	e.day = Time.get_date_string_from_system(true)
-	var per: Dictionary = _kept.get(e.kind, {})
-	per[final_key] = int(per.get(final_key, 0)) + 1
-	_kept[e.kind] = per
-	_enqueue(e)
-	recorded += 1
+	var active: Active = _active.get(subject)
+	var final_key := active.key if active != null and key.is_empty() else key
+	match GSSimDemoRecorder.end(self, subject, outcome, key):
+		7: return GSResult.fail(GSError.CODE_QUOTA, "Key '%s' already has %d episodes." % [final_key, config.cap])
+		8: return GSResult.fail(GSError.CODE_STATE, "That subject has no episode open.")
+		9: return GSResult.fail(GSError.CODE_CANCELLED, "Outcome '%s' is not kept." % outcome)
 	return GSResult.success(null)
 
 
@@ -232,21 +196,7 @@ func queued_bytes() -> int:
 
 ## Call every frame with the frame time: starts a flush when due and writes within [member write_budget_usec].
 func process(delta: float) -> void:
-	var on := is_on()
-	if _was_on and not on:
-		_active.clear()
-		_since_flush = config.flush
-	_was_on = on
-	if store == null:
-		return
-	_since_flush += delta
-	if _since_flush >= config.flush and not _queue.is_empty() and _batch.is_empty():
-		_since_flush = 0.0
-		_batch = _queue
-		_queue = []
-		_queue_bytes = 0
-	if not _batch.is_empty() and not _busy:
-		_write_some(write_budget_usec)
+	GSSimDemoRecorder.process(self, delta)
 
 
 ## Writes everything queued now, whatever the budget; for shutdown.
@@ -276,21 +226,6 @@ func describe_lines() -> PackedStringArray:
 	out.append("open %d, queued %d (%d bytes), written %d, recorded %d" % [_active.size(), queued(), _queue_bytes, written, recorded])
 	out.append("dropped %d, refused %d, capped %d, write errors %d, bad samples %d" % [dropped, refused, capped, write_errors, bad_samples])
 	return out
-
-
-func _is_full(kind: String, key: String) -> bool:
-	var kept := int((_kept.get(kind, {}) as Dictionary).get(key, 0))
-	return kept + int((_counts.get(kind, {}) as Dictionary).get(key, 0)) >= config.cap
-
-
-func _enqueue(e: GSBotDemoEpisode) -> void:
-	_queue.append(e)
-	_queue_bytes += e.byte_size()
-	while _queue_bytes > QUEUE_MAX_BYTES and _queue.size() > 1:
-		var old: GSBotDemoEpisode = _queue.pop_front()
-		_queue_bytes -= old.byte_size()
-		dropped += 1
-		GSLog.warn(CHANNEL, "Queue is over its cap; dropped the oldest episode.", {"dropped": dropped})
 
 
 func _write_some(budget_usec: int) -> void:
