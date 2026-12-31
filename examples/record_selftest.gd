@@ -260,7 +260,7 @@ func _test_demo_record() -> void:
 		var huge := GSBotDemoEpisode.new()
 		huge.key = "k%d" % i
 		huge.ticks.resize(260000)
-		big._enqueue(huge)
+		GSSimDemoRecorder.enqueue_episode(big, huge)
 	_check(big.dropped >= 1 and big.queued_bytes() <= GSBotDemoRecorder.QUEUE_MAX_BYTES, "a full queue drops the oldest episode", "%d dropped, %d bytes" % [big.dropped, big.queued_bytes()])
 	var oldest := big._queue[0] as GSBotDemoEpisode
 	_check(oldest.key != "k0", "and it was the oldest that went", oldest.key)
