@@ -11,15 +11,12 @@ addons/gs_bot_record/core/gs_bot_demo_config.gd::effective_rate_max::hot_gdscrip
 addons/gs_bot_record/core/gs_bot_demo_config.gd::env_prefix::hot_gdscript	1
 addons/gs_bot_record/core/gs_bot_demo_config.gd::records_kind::hot_gdscript	6
 addons/gs_bot_record/core/gs_bot_demo_config.gd::sensitive_keys::hot_gdscript	1
-addons/gs_bot_record/core/gs_bot_demo_episode.gd::byte_size::hot_gdscript	1
-addons/gs_bot_record/core/gs_bot_demo_episode.gd::sample_count::hot_gdscript	1
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::_write_some::hot_gdscript	19
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::begin::hot_gdscript	11
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::cancel::hot_gdscript	1
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::cancel_all::hot_gdscript	1
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::end::hot_gdscript	7
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::flush_all::hot_gdscript	7
-addons/gs_bot_record/core/gs_bot_demo_recorder.gd::is_on::hot_gdscript	1
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::is_recording::hot_gdscript	1
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::note_verified::hot_gdscript	3
 addons/gs_bot_record/core/gs_bot_demo_recorder.gd::process::hot_gdscript	1
