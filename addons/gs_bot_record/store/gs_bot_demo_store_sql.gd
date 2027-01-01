@@ -64,6 +64,7 @@ func close() -> GSResult:
 	return GSResult.success(null)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func append(batch: Array) -> GSResult:
 	var statements: Array = []
 	var sql := "INSERT INTO %s (%s) VALUES (%s)" % [TABLE, COLUMNS, ", ".join(_marks(14))]
@@ -155,11 +156,13 @@ func describe_lines() -> PackedStringArray:
 
 
 ## Unique across restarts and servers sharing a database, without a round trip.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _new_id() -> int:
 	_last_id = maxi(_last_id + 1, int(Time.get_unix_time_from_system() * 1000.0))
 	return _last_id
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _marks(n: int) -> Array:
 	var out: Array = []
 	for i in n:

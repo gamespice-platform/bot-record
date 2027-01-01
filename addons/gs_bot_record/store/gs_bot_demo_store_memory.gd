@@ -9,6 +9,7 @@ var episodes: Array = []
 var _next_id: int = 1
 
 
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func append(batch: Array) -> GSResult:
 	for item: Variant in batch:
 		var e := item as GSBotDemoEpisode

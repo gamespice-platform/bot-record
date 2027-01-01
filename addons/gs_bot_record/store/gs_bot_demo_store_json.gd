@@ -28,6 +28,7 @@ func open() -> GSResult:
 	return GSPaths.ensure_dir(path)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func append(batch: Array) -> GSResult:
 	var touched := {}
 	for item: Variant in batch:
@@ -146,15 +147,18 @@ func describe_lines() -> PackedStringArray:
 
 
 ## The file one map version's kind lives in.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func file_for(map_id: String, map_version: String, kind: String) -> String:
 	return _dir_for(map_id, map_version).path_join(GSPaths.slugify(kind) + ".json")
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _dir_for(map_id: String, map_version: String) -> String:
 	return path.path_join("%s@%s" % [GSPaths.slugify(map_id), GSPaths.slugify(map_version)])
 
 
 ## Unique across restarts and servers sharing a directory, without reading every file.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _new_id() -> int:
 	_last_id = maxi(_last_id + 1, int(Time.get_unix_time_from_system() * 1000.0))
 	return _last_id
@@ -175,6 +179,7 @@ func _all_paths() -> Array[String]:
 
 
 ## The episodes of one file, read once; the value is the live Array.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _file(file_path: String) -> GSResult:
 	if _files.has(file_path):
 		return GSResult.success(_files[file_path])
@@ -194,12 +199,14 @@ func _file(file_path: String) -> GSResult:
 	return GSResult.success(list)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _set_aside(file_path: String) -> void:
 	recovered += 1
 	DirAccess.rename_absolute(file_path, file_path + ".corrupt")
 	GSLog.warn(CHANNEL, "A demonstration file would not parse; moved aside and started again.", {"file": file_path})
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _save(file_path: String) -> GSResult:
 	var rows: Array = []
 	for e: GSBotDemoEpisode in _files[file_path]:
