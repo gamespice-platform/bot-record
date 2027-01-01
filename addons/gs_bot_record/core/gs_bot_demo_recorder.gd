@@ -98,6 +98,7 @@ func register(schema: GSBotDemoSchema) -> GSResult:
 
 
 ## A new map (or content version): forgets the tallies. Follow with [method load_counts].
+# hot-script: rules runs on a map change. Per-tick work here: WRITE IT IN RUST.
 func set_map(p_map_id: String, p_map_version: String) -> void:
 	cancel_all()
 	map_id = p_map_id
@@ -179,6 +180,7 @@ func cancel(subject: Variant) -> void:
 	_active.erase(subject)
 
 
+# hot-script: rules runs on a map change. Per-tick work here: WRITE IT IN RUST.
 func cancel_all() -> void:
 	_active.clear()
 
