@@ -126,6 +126,7 @@ func note_verified(kind: String, key: String, n: int = 1) -> void:
 
 
 ## True when this would record now.
+# hot-script: hook a game may override it: native tick computes it itself unless overridden. Per-tick work here: WRITE IT IN RUST.
 func is_on() -> bool:
 	return is_server and config.record and store != null
 

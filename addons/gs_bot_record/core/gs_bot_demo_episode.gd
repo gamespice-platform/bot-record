@@ -31,16 +31,19 @@ var verified: bool = false
 var score: float = 0.0
 
 
+# hot-script: rules for tools and reports: gs-bot export and heatmap, once per episode. Per-tick work here: WRITE IT IN RUST.
 func sample_count() -> int:
 	return 0 if frame_size <= 0 else ticks.size() / frame_size
 
 
 ## About how many bytes this holds, for the recorder's queue cap.
+# hot-script: rules runs on an event: only the failed-write branch of _write_some. Per-tick work here: WRITE IT IN RUST.
 func byte_size() -> int:
 	return ticks.size() * 4 + 256
 
 
 ## Plain values only: floats as base64 of the float32 bytes, so it is JSON-safe.
+# hot-script: rules runs once at load or setup: load/save: JSON store write and first read. Per-tick work here: WRITE IT IN RUST.
 func to_dictionary() -> Dictionary:
 	return {
 		"id": id, "map_id": map_id, "map_version": map_version, "schema_id": schema_id,
@@ -50,6 +53,7 @@ func to_dictionary() -> Dictionary:
 	}
 
 
+# hot-script: rules runs once at load or setup: load/save: JSON store write and first read. Per-tick work here: WRITE IT IN RUST.
 static func from_dictionary(d: Dictionary) -> GSBotDemoEpisode:
 	var e := GSBotDemoEpisode.new()
 	e.id = int(d.get("id", 0))
