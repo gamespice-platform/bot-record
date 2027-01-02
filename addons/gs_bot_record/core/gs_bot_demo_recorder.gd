@@ -45,9 +45,9 @@ var _schemas: Dictionary = {}
 var _masks: Dictionary = {}
 var _active_type := Active
 var _episode_type := GSBotDemoEpisode
-var _widths: Dictionary = {}
-var _sizes: Dictionary = {}
-var _ids: Dictionary = {}
+var _widths: Dictionary = {}  # perf-lint: allow untyped_array gs-sim's demo_take reads it as an untyped Dictionary
+var _sizes: Dictionary = {}  # perf-lint: allow untyped_array gs-sim's demo_take reads it as an untyped Dictionary
+var _ids: Dictionary = {}  # perf-lint: allow untyped_array gs-sim's demo_take reads it as an untyped Dictionary
 var _player_game: WeakRef
 var _include_stock := Callable()
 var _active: Dictionary = {}

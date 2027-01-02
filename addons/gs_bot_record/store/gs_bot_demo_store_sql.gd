@@ -66,18 +66,10 @@ func close() -> GSResult:
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func append(batch: Array) -> GSResult:
-	var statements: Array = []
 	var sql := "INSERT INTO %s (%s) VALUES (%s)" % [TABLE, COLUMNS, ", ".join(_marks(14))]
-	for item: Variant in batch:
-		var e := item as GSBotDemoEpisode
-		if e == null:
-			return GSResult.fail(GSError.CODE_INVALID, "A store holds GSBotDemoEpisode, not %s." % type_string(typeof(item)))
-		e.id = _new_id()
-		statements.append([sql, [
-			e.id, e.map_id, e.map_version, e.schema_id, e.kind, e.key, e.day, e.rate, e.frame_size,
-			e.outcome, 1 if e.verified else 0, e.score, JSON.stringify(e.start),
-			Marshalls.raw_to_base64(e.ticks.to_byte_array()),
-		]])
+	var statements: Variant = GSSimDemoStore.sql_rows(self, batch, GSBotDemoEpisode, sql)
+	if statements is int:
+		return _refused(batch[statements])
 	var res: GSResult = await driver.batch(statements)
 	if not res.ok:
 		return res.wrap("Could not store %d episodes." % batch.size())
@@ -163,10 +155,10 @@ func _new_id() -> int:
 
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
-static func _marks(n: int) -> Array:
-	var out: Array = []
-	for i in n:
-		out.append("?")
+static func _marks(n: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	out.resize(n)
+	out.fill("?")
 	return out
 
 

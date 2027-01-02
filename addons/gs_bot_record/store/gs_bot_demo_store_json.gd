@@ -30,23 +30,11 @@ func open() -> GSResult:
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func append(batch: Array) -> GSResult:
-	var touched := {}
-	for item: Variant in batch:
-		var e := item as GSBotDemoEpisode
-		if e == null:
-			return GSResult.fail(GSError.CODE_INVALID, "A store holds GSBotDemoEpisode, not %s." % type_string(typeof(item)))
-		var file_path := file_for(e.map_id, e.map_version, e.kind)
-		var loaded := _file(file_path)
-		if not loaded.ok:
-			return loaded
-		e.id = _new_id()
-		if not (loaded.value as Array).has(e): (loaded.value as Array).append(e)
-		touched[file_path] = true
-	for file_path: String in touched:
-		var saved := _save(file_path)
-		if not saved.ok:
-			return saved
-	return GSResult.success(batch.size())
+	var outcome: Variant = GSSimDemoStore.json_append(self, batch, GSBotDemoEpisode)
+	if outcome is GSResult:
+		return outcome
+	var bad: int = outcome
+	return _refused(batch[bad]) if bad >= 0 else GSResult.success(batch.size())
 
 
 func counts(map_id: String, map_version: String, kind: String) -> GSResult:
@@ -183,16 +171,14 @@ func _all_paths() -> Array[String]:
 func _file(file_path: String) -> GSResult:
 	if _files.has(file_path):
 		return GSResult.success(_files[file_path])
-	var list: Array = []
+	var list: Array = []  # perf-lint: allow untyped_array the live episode list gs-sim appends to
 	if FileAccess.file_exists(file_path):
 		var read := GSPaths.read_json(file_path)
 		var data: Variant = read.value if read.ok else null
 		if data is Dictionary and int((data as Dictionary).get("format", 0)) > FORMAT:
 			return GSResult.fail(GSError.CODE_VERSION, "%s was written by a newer build." % file_path)
 		if data is Dictionary and (data as Dictionary).get("episodes") is Array:
-			for d: Variant in (data as Dictionary)["episodes"]:
-				if d is Dictionary:
-					list.append(GSBotDemoEpisode.from_dictionary(d))
+			list = GSSimDemoStore.read_rows((data as Dictionary)["episodes"], GSBotDemoEpisode)
 		else:
 			_set_aside(file_path)
 	_files[file_path] = list

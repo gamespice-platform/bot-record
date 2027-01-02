@@ -11,14 +11,8 @@ var _next_id: int = 1
 
 # hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func append(batch: Array) -> GSResult:
-	for item: Variant in batch:
-		var e := item as GSBotDemoEpisode
-		if e == null:
-			return GSResult.fail(GSError.CODE_INVALID, "A store holds GSBotDemoEpisode, not %s." % type_string(typeof(item)))
-		e.id = _next_id
-		_next_id += 1
-		episodes.append(e)
-	return GSResult.success(batch.size())
+	var bad := GSSimDemoStore.memory_append(self, batch, GSBotDemoEpisode)
+	return _refused(batch[bad]) if bad >= 0 else GSResult.success(batch.size())
 
 
 func counts(map_id: String, map_version: String, kind: String) -> GSResult:
