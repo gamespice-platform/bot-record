@@ -6,7 +6,7 @@ extends Node
 
 const Contract := preload("res://examples/record_store_contract.gd")
 
-const CHECKS := 96
+const CHECKS := 98
 
 ## Of CHECKS, the ones that need GameSpice SQL and the SQLite extension linked into this project.
 const SQL_CHECKS := 14
@@ -335,6 +335,21 @@ func _test_demo_store_json() -> void:
 	GSPaths.write_text(newer.file_for("m", "v", "ride"), "{\"format\": 99, \"episodes\": []}")
 	var refused: GSResult = await newer.counts("m", "v", "ride")
 	_check(not refused.ok and refused.error.code == GSError.CODE_VERSION and not FileAccess.file_exists(newer.file_for("m", "v", "ride") + ".corrupt"), "json: a file from a newer build is refused, not overwritten")
+
+	# A batch that failed half way is appended again without a second copy of anything.
+	var grow := GSBotDemoStoreJson.new(dir + "/grow")
+	var ride := Contract.episode("surf_toy", "v1", "ride", "1>2", 0.5, true)
+	var jump := Contract.episode("surf_toy", "v1", "jump", "1>2", 0.5, true)
+	var blocked := grow.file_for("surf_toy", "v1", "jump")
+	DirAccess.make_dir_recursive_absolute(blocked)
+	var failed: GSResult = await grow.append([ride, jump])
+	var lost: GSResult = await grow.load("surf_toy", "v1", "jump", "1>2", 0)
+	_check(not failed.ok and lost.value.is_empty(), "json: a failed save is not held as saved")
+	DirAccess.remove_absolute(blocked)
+	var again: GSResult = await grow.append([ride, jump])
+	var rides: GSResult = await GSBotDemoStoreJson.new(dir + "/grow").load("surf_toy", "v1", "ride", "1>2", 0)
+	var jumps: GSResult = await grow.load("surf_toy", "v1", "jump", "1>2", 0)
+	_check(again.ok and rides.value.size() == 1 and jumps.value.size() == 1, "json: the retried batch is kept once", "%d, %d" % [rides.value.size(), jumps.value.size()])
 
 	# The recorder writes through the store within its budget.
 	var timed := GSBotDemoStoreJson.new(dir + "/timed")

@@ -40,7 +40,7 @@ func append(batch: Array) -> GSResult:
 		if not loaded.ok:
 			return loaded
 		e.id = _new_id()
-		(loaded.value as Array).append(e)
+		if not (loaded.value as Array).has(e): (loaded.value as Array).append(e)
 		touched[file_path] = true
 	for file_path: String in touched:
 		var saved := _save(file_path)
@@ -208,12 +208,11 @@ func _set_aside(file_path: String) -> void:
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _save(file_path: String) -> GSResult:
-	var rows: Array = []
-	for e: GSBotDemoEpisode in _files[file_path]:
-		rows.append(e.to_dictionary())
+	# A failed write forgets the cached list, so the next read is what the disk holds.
+	var rows: Array = (_files[file_path] as Array).map(func(e: GSBotDemoEpisode) -> Dictionary: return e.to_dictionary())
 	var res := GSPaths.write_json(file_path, {"format": FORMAT, "episodes": rows}, false)
-	if res.ok:
-		writes += 1
+	writes += int(res.ok)
+	if not res.ok: _files.erase(file_path)
 	return res
 
 
