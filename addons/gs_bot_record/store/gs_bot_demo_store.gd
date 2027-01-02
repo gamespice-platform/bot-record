@@ -81,7 +81,7 @@ static func from_config(config: GSBotDemoConfig, host: Node = null) -> GSResult:
 
 # hot-script: rules only when a batch is refused. Per-tick work here: WRITE IT IN RUST.
 func _refused(item: Variant) -> GSResult:
-	return GSResult.fail(GSError.CODE_INVALID, "A store holds GSBotDemoEpisode, not %s." % type_string(typeof(item)))
+	return GSResult.fail(GSError.CODE_INVALID, "A store holds GSBotDemoEpisode, not %s." % type_string(typeof(item)))  # perf-lint: allow string_build only when a batch is refused
 
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
